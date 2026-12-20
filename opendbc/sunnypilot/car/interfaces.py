@@ -188,6 +188,7 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
     toyota_stop_and_go_hack = int(params_dict.get("ToyotaStopAndGoHack", 0)) == 1
     toyota_enhanced_bsm = int(params_dict.get("ToyotaEnhancedBsm", 0)) == 1
     toyota_tss2_smooth = int(params_dict.get("ToyotaTSS2Smooth", 0)) == 1
+    toyota_quick_launch = int(params_dict.get("ToyotaQuickLaunch", 0)) == 1
 
     if toyota_stock_long:
       CP_SP.flags |= ToyotaFlagsSP.STOCK_LONGITUDINAL.value
@@ -204,3 +205,7 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
 
     if toyota_tss2_smooth and CP.flags & ToyotaFlags.TSS2 and CP.openpilotLongitudinalControl:
       CP_SP.flags |= ToyotaFlagsSP.TSS2_SMOOTH.value
+
+    # hybrids respond quickly, so they can skip unwinding the standstill hold when pulling away
+    if toyota_quick_launch and CP.flags & ToyotaFlags.HYBRID and CP.openpilotLongitudinalControl:
+      CP_SP.flags |= ToyotaFlagsSP.QUICK_LAUNCH.value

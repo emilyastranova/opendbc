@@ -76,6 +76,7 @@ class CarController(CarControllerBase, GasInterceptorCarController):
 
     self.accel = 0
     self.prev_accel = 0
+    self.was_stopping = False
     # *** end long control state ***
 
     self.packer = CANPacker(dbc_names[Bus.pt])
@@ -220,8 +221,14 @@ class CarController(CarControllerBase, GasInterceptorCarController):
         # internal PCM gas command can get stuck unwinding from negative accel so we apply a generous rate limit
         pcm_accel_cmd = actuators.accel
         if CC.longActive:
+          # Quick launch: when pulling away from a stop, start the windup from zero instead of
+          # spending ~0.6 s unwinding the standstill hold (stopAccel) before any gas is requested
+          if (self.CP_SP.flags & ToyotaFlagsSP.QUICK_LAUNCH and self.was_stopping and not stopping and
+              actuators.accel > 0. and self.prev_accel < 0.):
+            self.prev_accel = 0.
           pcm_accel_cmd = rate_limit(pcm_accel_cmd, self.prev_accel, ACCEL_WINDDOWN_LIMIT, ACCEL_WINDUP_LIMIT)
         self.prev_accel = pcm_accel_cmd
+        self.was_stopping = stopping
 
         # calculate amount of acceleration PCM should apply to reach target, given pitch.
         # clipped to only include downhill angles, avoids erroneously unsetting PERMIT_BRAKING when stopping on uphills
